@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TaskStatus {
+  pending
+  completed
+}
+
+enum ReminderStatus {
+  pending
+  triggered
+  dismissed
+}
+
+model Task {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  dueDate     DateTime?
+  status      TaskStatus @default(pending)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  reminders   Reminder[]
+}
+
+model Reminder {
+  id          Int            @id @default(autoincrement())
+  taskId      Int
+  task        Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  remindAt    DateTime
+  status      ReminderStatus @default(pending)
+  triggeredAt DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([status, remindAt])
+}
+
+model Document {
+  id            Int               @id @default(autoincrement())
+  originalName  String
+  fileType      String
+  extractedText String?
+  createdAt     DateTime          @default(now())
+  analysis      DocumentAnalysis?
+}
+
+model DocumentAnalysis {
+  id               Int      @id @default(autoincrement())
+  documentId       Int      @unique
+  document         Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  summary          String
+  importantDates   Json
+  importantDetails Json
+  instructions     Json
+  suggestedActions Json
+  createdAt        DateTime @default(now())
+}
