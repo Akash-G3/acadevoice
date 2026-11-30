@@ -9,13 +9,24 @@ frontend (React + Vite)  ->  backend (Express + Prisma)  ->  PostgreSQL
                                    |-> Gemini API
 ```
 
-## Run it (about 10 minutes the first time)
+## Quick start (Docker, one command)
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:3000. No `.env` file or API key is needed to start. To enable the AI features,
+copy `.env.example` to `.env` and set `GEMINI_API_KEY` (free key: https://aistudio.google.com/apikey).
+Without it the app still opens and AI actions show a "key not set" message.
+The first start downloads the speech model (`base`, ~150 MB), so voice input may take a minute to become ready.
+
+## Run it without Docker (about 10 minutes the first time)
 
 You need Node 20+, Python 3.9+, and a free Gemini API key from https://aistudio.google.com/apikey
 
-**1. Database** (or use any Postgres you already have)
+**1. Database**: use any local PostgreSQL (database `acadevoice`, user/password `acadevoice`), or run only the DB container:
 ```bash
-docker compose up -d
+docker compose run -d --publish 5432:5432 db
 ```
 
 **2. Whisper service** (first start downloads the model, ~460 MB for `small`)

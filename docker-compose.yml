@@ -1,4 +1,7 @@
-# Only runs PostgreSQL. Skip this file if you already have Postgres installed.
+# One command starts everything:  docker compose up --build
+# Then open http://localhost:3000
+# No .env file or API key is needed to start. Without GEMINI_API_KEY the app
+# still opens; AI features show a "key not set" message.
 services:
   db:
     image: postgres:16
@@ -6,9 +9,41 @@ services:
       POSTGRES_USER: acadevoice
       POSTGRES_PASSWORD: acadevoice
       POSTGRES_DB: acadevoice
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acadevoice -d acadevoice"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  whisper:
+    build: ./whisper-service
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-en}
+    volumes:
+      - whispercache:/root/.cache/huggingface
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://acadevoice:acadevoice@db:5432/acadevoice
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      WHISPER_URL: http://whisper:8001
+      PORT: "4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
+  whispercache:
